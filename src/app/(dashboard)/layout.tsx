@@ -20,9 +20,10 @@ export default async function DashboardLayout({
   return (
     <div className="min-h-screen bg-gray-950 flex flex-col">
       <DashboardNavbar user={session?.user} />
-      <div className="flex flex-1 pt-16">
+      {/* pt-16 offsets the fixed navbar; md:ml-60 offsets the fixed DashboardSidebar (w-60) */}
+      <div className="flex-1 pt-16">
         <DashboardSidebar />
-        <main className="flex-1 min-w-0 p-4 md:p-8 overflow-x-hidden">
+        <main className="min-w-0 p-4 md:p-8 md:ml-60 overflow-x-hidden">
           {children}
         </main>
       </div>
