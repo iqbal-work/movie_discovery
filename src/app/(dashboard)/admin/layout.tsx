@@ -1,0 +1,24 @@
+// Admin layout - protected admin area
+
+import { requireAdmin } from "@/lib/session";
+import { AdminSidebar } from "@/components/admin/admin-sidebar";
+import { DashboardNavbar } from "@/components/layout/dashboard-navbar";
+
+export default async function AdminLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  // Ensures user is authenticated AND has ADMIN role — redirects otherwise
+  const session = await requireAdmin();
+
+  return (
+    <div className="min-h-screen bg-gray-950 flex flex-col">
+      <DashboardNavbar user={session.user} />
+      <div className="flex flex-1 pt-16">
+        <AdminSidebar />
+        <main className="flex-1 min-w-0 p-4 md:p-8 overflow-x-hidden">{children}</main>
+      </div>
+    </div>
+  );
+}

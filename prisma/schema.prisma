@@ -1,0 +1,613 @@
+// ============================================================
+// MovieHub - Prisma Schema
+// Complete database schema for movie discovery platform
+// ============================================================
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================================
+// USER & AUTH MODELS
+// ============================================================
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  password      String?
+  image         String?
+  role          Role      @default(USER)
+  bio           String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts       Account[]
+  sessions       Session[]
+  favorites      Favorite[]
+  watchlist      WatchlistItem[]
+  reviews        Review[]
+  ratings        Rating[]
+  recentlyViewed RecentlyViewed[]
+
+  @@map("users")
+}
+
+enum Role {
+  USER
+  ADMIN
+  MODERATOR
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+// ============================================================
+// MOVIE & TV SHOW MODELS
+// ============================================================
+
+model Movie {
+  id                String         @id @default(cuid())
+  tmdbId            Int?           @unique
+  title             String
+  slug              String         @unique
+  originalTitle     String?
+  tagline           String?
+  overview          String         @db.Text
+  synopsis          String?        @db.Text
+  seoTitle          String?
+  seoDescription    String?        @db.Text
+  seoKeywords       String[]       @default([])
+  aiSummary         String?        @db.Text
+  posterPath        String?
+  backdropPath      String?
+  trailerUrl        String?
+  trailerKey        String?
+  runtime           Int?
+  releaseDate       DateTime?
+  releaseYear       Int?
+  budget            BigInt?
+  revenue           BigInt?
+  status            MovieStatus    @default(RELEASED)
+  ageRating         String?
+  imdbId            String?        @unique
+  imdbRating        Float?
+  imdbVotes         Int?
+  tmdbRating        Float?
+  tmdbVotes         Int?
+  popularity        Float?
+  homepage          String?
+  isFeatured        Boolean        @default(false)
+  isTrending        Boolean        @default(false)
+  viewCount        Int            @default(0)
+  voteCount         Int            @default(0)
+  boxOffice         BigInt?
+  productionNotes   String?        @db.Text
+  country           String?
+  language          String?
+  spokenLanguages   String[]       @default([])
+  subtitileLanguages String[]     @default([])
+  awards            String[]       @default([])
+
+  genres        MovieGenre[]
+  countries     MovieCountry[]
+  languages     MovieLanguage[]
+  cast          MovieCast[]
+  crew          MovieCrew[]
+  productionCompanies MovieProductionCompany[]
+  images        MovieImage[]
+  ratings       Rating[]
+  reviews       Review[]
+  favorites     Favorite[]
+  watchlist     WatchlistItem[]
+  streamingProviders MovieStreamingProvider[]
+  similarMovies     MovieSimilar[]             @relation("MovieSimilar")
+  similarTo         MovieSimilar[]             @relation("MovieSimilarReverse")
+  collections       CollectionMovie[]
+  seasons           Season[]
+  recommendations   MovieRecommendation[]     @relation("MovieRecommendation")
+  recommendedBy      MovieRecommendation[]     @relation("MovieRecommendationReverse")
+  recentlyViewed    RecentlyViewed[]
+
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([title])
+  @@index([releaseYear])
+  @@index([tmdbRating])
+  @@index([popularity])
+  @@index([isTrending])
+  @@index([slug])
+  @@map("movies")
+}
+
+enum MovieStatus {
+  RUMORED
+  PLANNED
+  IN_PRODUCTION
+  POST_PRODUCTION
+  RELEASED
+  CANCELLED
+}
+
+// ============================================================
+// TV SHOW MODELS
+// ============================================================
+
+model Season {
+  id          String  @id @default(cuid())
+  movieId     String
+  seasonNumber Int
+  name        String?
+  overview    String? @db.Text
+  airDate     DateTime?
+  episodeCount Int?
+  posterPath  String?
+
+  movie Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  episodes Episode[]
+
+  @@unique([movieId, seasonNumber])
+  @@map("seasons")
+}
+
+model Episode {
+  id          String    @id @default(cuid())
+  seasonId    String
+  episodeNumber Int
+  name        String
+  overview    String?   @db.Text
+  airDate     DateTime?
+  runtime     Int?
+  stillPath   String?
+  voteAverage Float?
+  voteCount   Int?
+
+  season Season @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+
+  @@unique([seasonId, episodeNumber])
+  @@map("episodes")
+}
+
+// ============================================================
+// GENRE, COUNTRY, LANGUAGE
+// ============================================================
+
+model Genre {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  slug      String   @unique
+  tmdbId    Int?     @unique
+  description String? @db.Text
+  posterUrl String?
+
+  movies MovieGenre[]
+
+  @@map("genres")
+}
+
+model MovieGenre {
+  movieId String
+  genreId String
+
+  movie Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  genre Genre @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([movieId, genreId])
+  @@map("movie_genres")
+}
+
+model Country {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  code      String   @unique @db.VarChar(2)
+  slug      String   @unique
+  flagUrl   String?
+
+  movies MovieCountry[]
+
+  @@map("countries")
+}
+
+model MovieCountry {
+  movieId   String
+  countryId String
+
+  movie   Movie   @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  country Country @relation(fields: [countryId], references: [id], onDelete: Cascade)
+
+  @@id([movieId, countryId])
+  @@map("movie_countries")
+}
+
+model Language {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  code      String   @unique @db.VarChar(3)
+  slug      String   @unique
+  nativeName String?
+
+  movies MovieLanguage[]
+
+  @@map("languages")
+}
+
+model MovieLanguage {
+  movieId    String
+  languageId String
+
+  movie    Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  language Language @relation(fields: [languageId], references: [id], onDelete: Cascade)
+
+  @@id([movieId, languageId])
+  @@map("movie_languages")
+}
+
+// ============================================================
+// PEOPLE (ACTORS, DIRECTORS, CREW)
+// ============================================================
+
+model Person {
+  id            String   @id @default(cuid())
+  tmdbId        Int?     @unique
+  name          String
+  slug          String   @unique
+  profilePath   String?
+  biography     String?  @db.Text
+  birthDate     DateTime?
+  deathDate     DateTime?
+  placeOfBirth  String?
+  gender        String?
+  knownFor      String?
+  imdbId        String?
+  homepage      String?
+  popularity    Float?
+  photoUrls     String[] @default([])
+
+  castCredits    MovieCast[]
+  crewCredits    MovieCrew[]
+  awards         String[] @default([])
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([name])
+  @@index([slug])
+  @@map("people")
+}
+
+model MovieCast {
+  id          String  @id @default(cuid())
+  movieId     String
+  personId    String
+  character   String?
+  order       Int     @default(0)
+  creditId    String?
+
+  movie  Movie  @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  person Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@index([movieId])
+  @@index([personId])
+  @@map("movie_cast")
+}
+
+model MovieCrew {
+  id          String   @id @default(cuid())
+  movieId     String
+  personId    String
+  department  String
+  job         String?
+  creditId    String?
+
+  movie  Movie  @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  person Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@index([movieId])
+  @@index([personId])
+  @@map("movie_crew")
+}
+
+// ============================================================
+// PRODUCTION COMPANIES
+// ============================================================
+
+model ProductionCompany {
+  id        String   @id @default(cuid())
+  tmdbId    Int?     @unique
+  name      String   @unique
+  logoPath  String?
+  originCountry String?
+  headquarters  String?
+
+  movies MovieProductionCompany[]
+
+  @@map("production_companies")
+}
+
+model MovieProductionCompany {
+  movieId                String
+  productionCompanyId    String
+
+  movie              Movie              @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  productionCompany  ProductionCompany  @relation(fields: [productionCompanyId], references: [id], onDelete: Cascade)
+
+  @@id([movieId, productionCompanyId])
+  @@map("movie_production_companies")
+}
+
+// ============================================================
+// STREAMING PROVIDERS
+// ============================================================
+
+model StreamingProvider {
+  id        String   @id @default(cuid())
+  tmdbId    Int?     @unique
+  name      String   @unique
+  logoPath  String?
+  type      ProviderType @default(FLATRATE)
+
+  movies MovieStreamingProvider[]
+
+  @@map("streaming_providers")
+}
+
+enum ProviderType {
+  FLATRATE
+  BUY
+  RENT
+  ADS
+  FREE
+}
+
+model MovieStreamingProvider {
+  movieId              String
+  streamingProviderId  String
+  type                 ProviderType @default(FLATRATE)
+
+  movie              Movie              @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  streamingProvider  StreamingProvider  @relation(fields: [streamingProviderId], references: [id], onDelete: Cascade)
+
+  @@id([movieId, streamingProviderId])
+  @@map("movie_streaming_providers")
+}
+
+// ============================================================
+// IMAGES
+// ============================================================
+
+model MovieImage {
+  id        String  @id @default(cuid())
+  movieId   String
+  path      String
+  type      ImageType @default(BACKDROP)
+  width     Int?
+  height    Int?
+  aspectRatio Float?
+  language  String?
+  voteAverage Float?
+  voteCount Int?
+
+  movie Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@map("movie_images")
+}
+
+enum ImageType {
+  BACKDROP
+  POSTER
+  STILLS
+  LOGO
+  PROFILE
+}
+
+// ============================================================
+// SIMILAR MOVIES & RECOMMENDATIONS
+// ============================================================
+
+model MovieSimilar {
+  movieId       String
+  similarMovieId String
+
+  movie        Movie @relation("MovieSimilar", fields: [movieId], references: [id], onDelete: Cascade)
+  similarMovie Movie @relation("MovieSimilarReverse", fields: [similarMovieId], references: [id], onDelete: Cascade)
+
+  @@id([movieId, similarMovieId])
+  @@map("movie_similar")
+}
+
+model MovieRecommendation {
+  movieId           String
+  recommendedMovieId String
+
+  movie           Movie @relation("MovieRecommendation", fields: [movieId], references: [id], onDelete: Cascade)
+  recommendedMovie Movie @relation("MovieRecommendationReverse", fields: [recommendedMovieId], references: [id], onDelete: Cascade)
+
+  @@id([movieId, recommendedMovieId])
+  @@map("movie_recommendations")
+}
+
+// ============================================================
+// COLLECTIONS
+// ============================================================
+
+model Collection {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?  @db.Text
+  posterPath  String?
+  backdropPath String?
+  movieCount  Int      @default(0)
+  isPublished Boolean  @default(true)
+
+  movies CollectionMovie[]
+
+  @@map("collections")
+}
+
+model CollectionMovie {
+  collectionId String
+  movieId      String
+  order        Int      @default(0)
+
+  collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  movie       Movie      @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, movieId])
+  @@map("collection_movies")
+}
+
+// ============================================================
+// USER INTERACTIONS
+// ============================================================
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  movieId   String
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, movieId])
+  @@map("favorites")
+}
+
+model WatchlistItem {
+  id        String   @id @default(cuid())
+  userId    String
+  movieId   String
+  status    WatchStatus @default(WANT_TO_WATCH)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, movieId])
+  @@map("watchlist_items")
+}
+
+enum WatchStatus {
+  WANT_TO_WATCH
+  WATCHING
+  WATCHED
+}
+
+model Rating {
+  id        String   @id @default(cuid())
+  userId    String
+  movieId   String
+  value     Float // 0.5 to 10
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, movieId])
+  @@map("ratings")
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  userId    String
+  movieId   String
+  title     String?
+  content   String   @db.Text
+  spoiler   Boolean  @default(false)
+  likes     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@map("reviews")
+}
+
+model RecentlyViewed {
+  id        String   @id @default(cuid())
+  userId    String
+  movieId   String
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, movieId])
+  @@index([userId])
+  @@index([createdAt])
+  @@map("recently_viewed")
+}
+
+// ============================================================
+// ADMIN / IMPORT MODELS
+// ============================================================
+
+model ImportLog {
+  id        String   @id @default(cuid())
+  type      String
+  status    ImportStatus @default(PENDING)
+  total     Int      @default(0)
+  imported  Int      @default(0)
+  errors    Int      @default(0)
+  message   String?  @db.Text
+  startedAt DateTime @default(now())
+  finishedAt DateTime?
+
+  @@map("import_logs")
+}
+
+enum ImportStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
