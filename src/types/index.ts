@@ -13,7 +13,7 @@ export type Movie = {
   trailerUrl?: string;
   trailerKey?: string;
   runtime?: number;
-  releaseDate?: string;
+  releaseDate?: string | Date | null;
   releaseYear?: number;
   budget?: number;
   revenue?: number;
@@ -46,8 +46,8 @@ export type Person = {
   slug: string;
   profilePath?: string;
   biography?: string;
-  birthDate?: string;
-  deathDate?: string;
+  birthDate?: string | Date | null;
+  deathDate?: string | Date | null;
   placeOfBirth?: string;
   gender?: string;
   knownFor?: string;
@@ -63,18 +63,18 @@ export type Season = {
   seasonNumber: number;
   name?: string;
   overview?: string;
-  airDate?: string;
+  airDate?: string | Date | null;
   episodeCount?: number;
   posterPath?: string;
   episodes?: Episode[];
 };
 
-export type Episode = {
+type Episode = {
   id: string;
   episodeNumber: number;
   name: string;
   overview?: string;
-  airDate?: string;
+  airDate?: string | Date | null;
   runtime?: number;
   stillPath?: string;
 };
@@ -117,7 +117,7 @@ export type Review = {
   content: string;
   spoiler: boolean;
   likes: number;
-  createdAt: string;
+  createdAt: string | Date;
   user: {
     id: string;
     name: string;

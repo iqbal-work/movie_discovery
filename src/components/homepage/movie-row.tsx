@@ -13,7 +13,7 @@ interface Movie {
   title: string;
   slug: string;
   posterPath?: string | null;
-  releaseDate?: string | null;
+  releaseDate?: string | Date | null;
   releaseYear?: number | null;
   tmdbRating?: number | null;
   genres?: { genre: { name: string; slug: string } }[];

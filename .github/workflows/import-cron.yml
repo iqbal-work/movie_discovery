@@ -1,0 +1,39 @@
+# Auto Import AI Agent — nightly cron trigger.
+# Pings the /api/cron/import endpoint with the shared secret.
+# Runs daily at 03:00 UTC. Adjust the schedule below to taste.
+#
+# Required GitHub repository secret:
+#   CRON_SECRET   — must match CRON_SECRET in your deployment's env
+#   APP_URL       — your deployed app base URL (e.g. https://your-app.example.com)
+#
+name: Auto Import Movies
+
+on:
+  schedule:
+    # 03:00 UTC daily. GitHub Actions cron is "best effort" and may run late
+    # during periods of high load — that's fine for an incremental catalog top-up.
+    - cron: "0 3 * * *"
+  workflow_dispatch: # Allow manual runs from the Actions tab.
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger import endpoint
+        run: |
+          set -euo pipefail
+          if [ -z "${{ secrets.APP_URL }}" ]; then
+            echo "::error::APP_URL secret is not set"
+            exit 1
+          fi
+          if [ -z "${{ secrets.CRON_SECRET }}" ]; then
+            echo "::error::CRON_SECRET repository secret is not set"
+            exit 1
+          fi
+          URL="${{ secrets.APP_URL }}/api/cron/import?secret=${{ secrets.CRON_SECRET }}"
+          echo "Pinging $URL (secret redacted)"
+          # The import can take a few minutes; give curl a generous timeout.
+          RESPONSE=$(curl -sS --max-time 330 "$URL" || true)
+          echo "Response: $RESPONSE"
+          # Fail the run if the endpoint reported failure.
+          echo "$RESPONSE" | grep -q '"ok":true' || exit 1
